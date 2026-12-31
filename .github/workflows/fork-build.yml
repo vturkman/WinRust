@@ -2,7 +2,7 @@ name: fork build
 
 on:
   push:
-    branches: [guvenlik-temizligi]
+    branches: [guvenlik-temizligi, ek-uygulamalar]
   workflow_dispatch:
 
 permissions:

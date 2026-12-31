@@ -163,6 +163,11 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     Cmd::LockWallpaper => wall::lock::choose(hwnd),
                     Cmd::LockFromDesktop => wall::lock::set_from_desktop(),
                     Cmd::WallpaperSite(url) => wall::link::open_site(url),
+                    Cmd::Extra(extra) => {
+                        if !rows::run_extra(extra) {
+                            say(tr!("rust_settings.could_not_start_it").into());
+                        }
+                    }
                     Cmd::Video(v) => {
                         if let Err(e) = live::play(Some(&v.path)) {
                             say(e);

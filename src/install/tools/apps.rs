@@ -21,6 +21,9 @@ pub(crate) fn st_uninstall() -> Result<(), String> {
     soft("Windows Terminal", i18n::terminal::disable().map_err(|e| e.to_string()));
     soft("WinRustWallpaper", reg_del_val(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "WinRustWallpaper"));
     let removed = tool_remove("rust-settings"); // also ends the night-light helper (same exe)
+    // the weekly update of the extra apps (WinRust page); there is none unless the user turned it on
+    let schtasks = winrust_common::launch::system_program("schtasks.exe");
+    let _ = winrust_common::launch::executable_args(Path::new(&schtasks), &["/Delete", "/F", "/TN", "WinRust Extra Apps"]);
     // what the night-light switch left for the user: its autostart value and its setting
     soft("WinRustNightLight", reg_del_val(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "WinRustNightLight"));
     soft("NightLight", reg_del_tree(r"HKCU\Software\WinRust\NightLight"));

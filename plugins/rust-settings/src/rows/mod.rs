@@ -7,6 +7,7 @@ use super::*;
 mod app_meta;
 mod bt_picker;
 mod devices;
+mod extras;
 mod layout;
 mod pages;
 mod system;
@@ -21,6 +22,7 @@ pub(super) use pages::{drive_used_text, page_visible, page_visible_with, pages, 
 #[cfg(test)]
 pub(super) use system::{apps_rows, fallback_unmatched_auto_query};
 pub(super) use system::{dynamic, filter_apps, menu_rows, normalize_app_query, shortcuts_rows, wu_rows, wu_status};
+pub(super) use extras::{run as run_extra, Extra};
 pub(super) use winrust::{winrust_update_rows, winrust_version};
 
 #[cfg(test)]

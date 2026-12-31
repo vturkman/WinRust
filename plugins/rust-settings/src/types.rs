@@ -147,6 +147,8 @@ pub(crate) const LANGS: [winrust_common::Lang; 15] = [winrust_common::Lang::En, 
 #[derive(Clone)]
 pub(crate) enum Cmd {
     Vpn(ext::Vpn),
+    /// An extra app of the WinRust page (rows/extras.rs).
+    Extra(crate::rows::Extra),
     CleanTemp,
     EmptyBin,
     /// The uninstall command and the program's icon (file, index).
