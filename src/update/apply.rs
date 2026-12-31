@@ -182,24 +182,6 @@ pub(crate) fn autoupdate(approved: Option<&str>) -> Result<String, String> {
     outcome
 }
 
-/// The Spotify widget next to the user's own files: looked at and replaced with the user's rights, never with ours. True: it was
-/// replaced. None: nobody is signed in, so it is not known whether it is there.
-fn update_widget(work: &Path) -> Option<Result<bool, String>> {
-    const NAME: &str = "view-bar-spotify.exe";
-    let Some((_, bytes)) = PAYLOAD.iter().find(|(n, _)| *n == NAME).filter(|_| bar_dir().join("topbar.exe").is_file()) else { return Some(Ok(false)) };
-    let (exe, tmp) = (crate::install::vbs_exe()?, work.join(NAME));
-    if let Err(e) = fs::write(&tmp, bytes) {
-        return Some(Err(format!("{NAME}: {e}")));
-    }
-    i18n::launch::as_user(|| {
-        let stale = needs_update(NAME, &exe, &sha256_hex(bytes))?;
-        if stale {
-            apply_targets(&tmp, std::slice::from_ref(&exe), &put)?;
-        }
-        Ok(stale)
-    })
-}
-
 /// A release may ship WinRust.exe alone (the plugins ride inside it). Once the auto-updater has put such a release in
 /// (version.txt is this copy's own version), this copy replaces installed plugins that differ from the ones it carries,
 /// once per version (plugins.txt). A plugin updated by hand afterwards (`update`, a dev build) is left alone.
@@ -220,8 +202,7 @@ pub(super) fn from_self(work: &Path) -> Result<String, String> {
         }
     }
     let msg = engine::apply_embedded(
-        work, &own, &PAYLOAD, targets, &put, || update_widget(work),
-        || dev_channel::write_plugin_markers_in(&home(), &own, &marker),
+        work, &own, &PAYLOAD, targets, &put, || None, || dev_channel::write_plugin_markers_in(&home(), &own, &marker),
     )?;
     sync_arp_version(&own);
     crate::install::repair_tm_debugger();

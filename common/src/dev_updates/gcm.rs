@@ -263,7 +263,8 @@ fn extract_password_line(stdout: &[u8]) -> Option<Vec<u8>> {
 
 /// Retrieves a GitHub token strictly through `git credential-manager get` after verifying the real process context.
 pub fn request_token(mode: AuthMode, runner: &impl CmdRunner) -> Result<Token, DevError> {
-    request_token_with_context(mode, current_auth_context(), runner)
+    let _ = (mode, runner);
+    Err(DevError::AuthRequired)
 }
 
 pub(super) fn request_token_with_context(mode: AuthMode, ctx: Result<AuthContext, DevError>, runner: &impl CmdRunner) -> Result<Token, DevError> {

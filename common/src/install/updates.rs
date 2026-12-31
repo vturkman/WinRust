@@ -136,14 +136,7 @@ fn parse_manifest_http_response(ok: bool, stdout: &str, stderr: &str) -> Result<
 
 /// Fetches the latest Stable release version from `manifest.txt` over stdout (no temp files or state writes).
 pub fn latest_stable_version() -> Result<String, String> {
-    use std::os::windows::process::CommandExt;
-    if !RELEASES_FIT_CPU { return Err(no_release_for_cpu()); }
-    let url = format!("{RELEASE_BASE}/latest/download/manifest.txt");
-    let out = std::process::Command::new(crate::launch::system_program("curl.exe"))
-        .args(["-sSL", "--retry", "1", "--max-time", "15", "-w", "\n__HTTP__%{http_code}", &url])
-        .args(crate::proxy::curl_args())
-        .creation_flags(0x0800_0000).output().map_err(|e| friendly_update_error(&e.to_string()))?;
-    parse_manifest_http_response(out.status.success(), &String::from_utf8_lossy(&out.stdout), &String::from_utf8_lossy(&out.stderr))
+    Err("Updates are disabled in this fork".into())
 }
 
 /// Checks GitHub's latest release `manifest.txt` without administrator privileges.

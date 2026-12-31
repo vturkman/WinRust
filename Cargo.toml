@@ -100,10 +100,6 @@ name = "install-shell"
 path = "src/install/shell.rs"
 
 [[test]]
-name = "install-lyrics"
-path = "src/install/lyrics.rs"
-
-[[test]]
 name = "install-sid"
 path = "src/install/sid.rs"
 
@@ -139,8 +135,6 @@ members = [
     "plugins/rs-wallpaper",
     "plugins/wiztree",
     "plugins/photoview",
-    "plugins/view-bar-spotify",
-    "plugins/rusty-lyrics",
     "plugins/debloat",
     "plugins/purge",
     "plugins/rust-settings",

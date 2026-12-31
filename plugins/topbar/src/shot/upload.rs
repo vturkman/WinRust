@@ -8,39 +8,11 @@ pub(super) static UPLOADED: std::sync::Mutex<Option<Result<String, String>>> = s
 
 /// Uploads with Windows' own curl.exe on its own thread; `upload_notice` says how it went.
 pub(super) fn send(expiry: shotup::Expiry, name: String, mime: &'static str, bytes: Vec<u8>) {
-    let run = move || {
-        let result = curl(expiry, &name, mime, bytes);
-        if let Ok(mut u) = UPLOADED.lock() {
-            *u = Some(result);
-        }
-        unsafe { PostMessageW(BAR.load(Relaxed) as HWND, SNIP, 4, 0) };
-    };
-    if BAR.load(Relaxed) == 0 {
-        run(); // `--shot`: the process ends right after
-    } else {
-        crate::shared::spawn(run);
+    let _ = (expiry, name, mime, bytes);
+    if let Ok(mut u) = UPLOADED.lock() {
+        *u = Some(Err("Upload is removed in this fork".into()));
     }
-}
-
-fn curl(expiry: shotup::Expiry, name: &str, mime: &str, input: Vec<u8>) -> Result<String, String> {
-    use std::{io::Write, os::windows::process::CommandExt, process::{Command, Stdio}};
-    let args = shotup::curl_args(expiry, name, mime);
-    let mut dir = [0u16; 260];
-    let n = unsafe { windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW(dir.as_mut_ptr(), 260) } as usize;
-    let exe = PathBuf::from(String::from_utf16_lossy(&dir[..n.min(260)])).join("curl.exe"); // not by PATH: the bar runs elevated
-    let mut child = Command::new(exe).args(args).args(winrust_common::proxy::curl_args()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(0x0800_0000).spawn().map_err(|e| e.to_string())?;
-    let pipe = child.stdin.take();
-    let writer = std::thread::spawn(move || pipe.map(|mut p| p.write_all(&input)));
-    let out = child.wait_with_output().map_err(|e| e.to_string())?;
-    let _ = writer.join();
-    let body = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr);
-        return Err(format!("{} {}", err.trim(), body).chars().take(200).collect());
-    }
-    shotup::parse_response(&body).map_err(|body| {
-        if body.is_empty() { tr!("topbar.empty_answer_from_the_server").to_string() } else { body.chars().take(200).collect() }
-    })
+    unsafe { PostMessageW(BAR.load(Relaxed) as HWND, SNIP, 4, 0) };
 }
 
 /// The upload is going; the bar says so until the link or the error comes.

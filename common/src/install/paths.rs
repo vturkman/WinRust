@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 // Lower-case paths relative to Program Files. Keep restart order within each component.
 const COMPONENT_EXES: &[(&str, &[&str])] = &[
-    ("topbar", &[r"topbar\topbar.exe", r"topbar\reshell.exe", r"topbar\oxid-settings.exe", r"topbar\rusty-lyrics.exe"]),
+    ("topbar", &[r"topbar\topbar.exe", r"topbar\reshell.exe", r"topbar\oxid-settings.exe"]),
     ("rust-explorer", &[r"rust-explorer\rs-shell.exe", r"rust-explorer\rust-explorer.exe"]),
     ("rust-explorer-app", &[r"winrust-files\rs-files.exe"]),
     ("rust-search", &[r"rs-search\rs-launcher.exe", r"rs-search\rs.exe"]),

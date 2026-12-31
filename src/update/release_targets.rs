@@ -29,8 +29,7 @@ pub(super) fn plugin_files(plugin: &str) -> Vec<(&'static str, PathBuf)> {
         "rust-search" => vec![("rs.exe", prog_dir().join("rs.exe")), ("rs-launcher.exe", prog_dir().join("rs-launcher.exe"))],
         "rtaskmgr-win32" => vec![("Task manager.exe", tm_dir().join("rtaskmgr-win32.exe")), ("rs-du.exe", tm_dir().join("rs-du.exe")), ("debloat.exe", tm_dir().join("debloat.exe"))],
         "topbar" => {
-            let mut v = vec![("topbar.exe", bar_dir().join("topbar.exe")), ("reshell.exe", bar_dir().join("reshell.exe")), ("oxid-settings.exe", bar_dir().join("oxid-settings.exe")), ("rusty-lyrics.exe", bar_dir().join("rusty-lyrics.exe")), ("rs-du.exe", tm_dir().join("rs-du.exe"))];
-            v.extend(crate::install::vbs_exe().map(|p| ("view-bar-spotify.exe", p)));
+            let v = vec![("topbar.exe", bar_dir().join("topbar.exe")), ("reshell.exe", bar_dir().join("reshell.exe")), ("oxid-settings.exe", bar_dir().join("oxid-settings.exe")), ("rs-du.exe", tm_dir().join("rs-du.exe"))];
             v
         }
         "rust-explorer" => vec![("rust-explorer.exe", rx_dir().join("rust-explorer.exe")), ("rs-shell.exe", rx_dir().join("rs-shell.exe"))],
@@ -103,34 +102,8 @@ impl StaleCheck {
 pub(super) struct CurlTransport;
 
 impl ReleaseTransport for CurlTransport {
-    fn fetch(&self, url: &str, dst: &Path) -> Result<(), String> {
-        let o = Command::new(i18n::launch::system_program("curl.exe"))
-            // -q first: the .curlrc of the user would be read with our rights, and it can name a file to write
-            .args(["-q", "-sSL", "--proto", "=https", "--proto-redir", "=https", "--retry", "2", "--max-time", "600", "-w", "%{http_code}", "-o", &dst.to_string_lossy(), url])
-            .args(i18n::proxy::curl_args())
-            .creation_flags(0x0800_0000)
-            .output()
-            .map_err(|e| i18n::install::friendly_update_error(&e.to_string()))?;
-        let code = String::from_utf8_lossy(&o.stdout).trim().parse::<u16>().unwrap_or(0);
-        let stderr = String::from_utf8_lossy(&o.stderr);
-        if code == 429 || code == 403 {
-            let _ = fs::remove_file(dst);
-            return Err(i18n::install::friendly_update_error(&format!("GitHub HTTP {code} rate limit")));
-        }
-        if code == 404 {
-            let _ = fs::remove_file(dst);
-            return Err(i18n::install::friendly_update_error("HTTP 404"));
-        }
-        if code >= 500 {
-            let _ = fs::remove_file(dst);
-            return Err(i18n::install::friendly_update_error(&format!("HTTP {code}")));
-        }
-        if !o.status.success() || (code != 0 && code >= 400) {
-            let _ = fs::remove_file(dst);
-            let raw = if !stderr.trim().is_empty() { stderr.trim().to_string() } else { format!("HTTP {code}") };
-            return Err(i18n::install::friendly_update_error(&raw));
-        }
-        Ok(())
+    fn fetch(&self, _url: &str, _dst: &Path) -> Result<(), String> {
+        Err(super::NO_UPDATES.into())
     }
 }
 

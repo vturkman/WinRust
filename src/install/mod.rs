@@ -3,7 +3,6 @@
 use crate::*;
 mod explorer;
 mod journal;
-mod lyrics;
 use winrust_common::install::owned;
 mod put;
 mod search;

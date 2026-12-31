@@ -165,45 +165,8 @@ pub(super) unsafe fn query_status_and_headers(req: *mut c_void) -> Result<(u16, 
 }
 
 pub(super) unsafe fn open_request(url: &ParsedUrl, extra_headers: &[&str], token: Option<&Token>) -> Result<(Handle, Handle, Handle), DevError> {
-    unsafe {
-        let agent = wide("winrust-dev-updater/1.0");
-        let session = Handle(WinHttpOpen(agent.as_ptr(), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, null(), null(), 0));
-        if session.0.is_null() { return Err(last_err("WinHttpOpen")); }
-        WinHttpSetTimeouts(session.0, 10_000, 15_000, 30_000, 120_000);
-        let host = wide(&url.host);
-        let conn = Handle(WinHttpConnect(session.0, host.as_ptr(), url.port, 0));
-        if conn.0.is_null() { return Err(last_err("WinHttpConnect")); }
-        let verb = wide("GET");
-        let path = wide(&url.path_and_query);
-        let req = Handle(WinHttpOpenRequest(conn.0, verb.as_ptr(), path.as_ptr(), null(), null(), null(), WINHTTP_FLAG_SECURE));
-        if req.0.is_null() { return Err(last_err("WinHttpOpenRequest")); }
-        let disable = WINHTTP_DISABLE_REDIRECTS;
-        if WinHttpSetOption(req.0, WINHTTP_OPTION_DISABLE_FEATURE, (&disable as *const u32).cast(), size_of::<u32>() as u32) == 0 {
-            return Err(last_err("disable redirects"));
-        }
-        for h in extra_headers {
-            let hw = wide(&format!("{h}\r\n"));
-            WinHttpAddRequestHeaders(req.0, hw.as_ptr(), u32::MAX, WINHTTP_ADDREQ_FLAG_ADD);
-        }
-        if let Some(tok) = token {
-            let mut buf = Vec::with_capacity(24 + tok.as_bytes().len());
-            buf.extend_from_slice(b"Authorization: Bearer ");
-            buf.extend_from_slice(tok.as_bytes());
-            buf.extend_from_slice(b"\r\n");
-            let mut auth_w = ZeroWide(buf.iter().map(|&b| b as u16).chain([0]).collect());
-            for b in &mut buf { std::ptr::write_volatile(b, 0); }
-            let ok = WinHttpAddRequestHeaders(req.0, auth_w.0.as_ptr(), u32::MAX, WINHTTP_ADDREQ_FLAG_ADD) != 0;
-            for u in &mut auth_w.0 { std::ptr::write_volatile(u, 0); }
-            if !ok { return Err(last_err("set auth header")); }
-        }
-        if WinHttpSendRequest(req.0, null(), 0, null(), 0, 0, 0) == 0 {
-            return Err(last_err("WinHttpSendRequest"));
-        }
-        if WinHttpReceiveResponse(req.0, null_mut()) == 0 {
-            return Err(last_err("WinHttpReceiveResponse"));
-        }
-        Ok((session, conn, req))
-    }
+    let _ = (url, extra_headers, token);
+    Err(DevError::Network("Developer downloads are removed in this fork".into()))
 }
 
 pub(super) unsafe fn read_body_to_writer(req: *mut c_void, max_bytes: u64, dst: &mut dyn Write) -> Result<u64, DevError> {

@@ -113,6 +113,9 @@ pub(crate) fn set_notify_only(on: bool) -> Result<String, String> {
 
 /// Turns automatic updates on or off: persists `AutoUpdate` in HKLM and enables or disables the scheduled task.
 pub(crate) fn set_autoupdate(on: bool) -> Result<String, String> {
+    if on {
+        return Err(NO_UPDATES.into());
+    }
     if on && !i18n::install::RELEASES_FIT_CPU {
         return Err(i18n::install::no_release_for_cpu());
     }
@@ -188,18 +191,8 @@ pub(crate) fn sync_dev_dl_helper() {
 }
 
 pub(super) fn register_watch_task() -> Result<(), String> {
-    let upd_exe = i18n::install::updater_exe();
-    // On v0.8.8+ `WinRust.exe` itself carries `autoupdate watch`, so removing `WinRust Updater.exe` when
-    // `rust-settings` is installed never breaks the scheduled task. Fall back to `WinRust Updater.exe` only
-    // when `WinRust.exe` is missing or an older pre-updater release.
-    let self_outdated = fs::read_to_string(version_file()).ok().is_some_and(|s| marker_outdated(&s, current()));
-    let watch_exe = if !i18n::install::settings_installed() && upd_exe.is_file() && (!self_exe().is_file() || self_outdated) {
-        upd_exe
-    } else {
-        self_exe()
-    };
-    // SYSTEM: writes Program Files without asking. The minute differs from PC to PC, so they do not all ask GitHub at once.
-    crate::task::Task { name: TASK, exe: &watch_exe, args: "autoupdate watch", user: None, highest: true, when: crate::task::When::Hourly(now_secs() / 60 % 60) }.register()
+    let _ = crate::task::delete(TASK); // this fork never updates itself
+    Ok(())
 }
 
 pub(super) fn enable() -> Result<(), String> {
