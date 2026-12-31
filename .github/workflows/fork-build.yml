@@ -1,0 +1,24 @@
+name: fork build
+
+on:
+  push:
+    branches: [guvenlik-temizligi]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all (plugins, payload, installer)
+        run: powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinRust-fork
+          path: target/release/plugin-launcher.exe
+      - name: Clippy and tests
+        run: powershell -ExecutionPolicy Bypass -File scripts\check.ps1
