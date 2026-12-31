@@ -225,7 +225,6 @@ pub(super) unsafe fn buttons_rows() -> Vec<Row> {
             }).hint(tr!("topbar.click_to_move_right"))
         },
         toggle(tr!("topbar.confirm_power_actions"), crate::power_confirm(), || flip(Opt::NoPowerConfirm)).hint(tr!("topbar.ask_before_shut_down_restart_sleep_and_h")),
-        toggle(tr!("topbar.mod_store_banner_in_start"), crate::store_shown(), tb(|| flip(Opt::NoStore))),
         toggle(tr!("topbar.start_as_a_grid_like_windows_11"), crate::start_prefs::grid(), tb(|| flip(Opt::StartGrid))),
         toggle(tr!("topbar.two_column_start_like_windows_7"), crate::start_win7(), tb(|| { if !crate::win7() { flip(Opt::StartWin7); } })).hint(if crate::win7() { tr!("topbar.on_with_the_windows_7_style") } else { "" }),
         choice(tr!("topbar.recent_apps_in_start"), &[

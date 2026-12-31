@@ -77,7 +77,7 @@ pub(crate) fn autoupdate_apply() -> Result<String, String> {
         dev_channel::persist_stable_channel_reg, dev_channel::clear_wait_baseline_reg,
     );
     let _ = fs::remove_dir_all(&work);
-    sync_updater_presence(&self_exe());
+    sync_updater_presence();
     if PLUGINS.iter().any(|p| (p.installed)()) {
         let _ = dev_install::sync_watch_task();
     }
@@ -173,7 +173,7 @@ pub(crate) fn autoupdate(approved: Option<&str>) -> Result<String, String> {
         if approved.is_some() {
             mark_notified(&tracked_version()); // the person has just updated: no popup about the same version
         }
-        sync_updater_presence(&self_exe());
+        sync_updater_presence();
         crate::install::repair_tm_debugger();
         save_state(None, outcome.as_deref().unwrap_or("Up to date"));
     } else if let Err(e) = &outcome {

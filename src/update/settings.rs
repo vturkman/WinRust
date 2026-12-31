@@ -136,58 +136,17 @@ pub(crate) fn set_autoupdate(on: bool) -> Result<String, String> {
     }
 }
 
-/// Keeps `WinRust Updater.exe` and its Start Menu shortcut mutually exclusive with `rust-settings`:
-/// - When `rust-settings` IS installed: removes `WinRust Updater.exe` (or moves it aside to `.old` if running)
-///   and deletes the `WinRust Updater` Start Menu shortcut so Settings handles all updates.
-/// - When `rust-settings` is NOT installed (and at least one plugin is installed): creates or swap-updates
-///   `WinRust Updater.exe` from `source_exe` when missing or different, and ensures the `WinRust Updater`
-///   Start Menu shortcut exists.
-pub(crate) fn sync_updater_presence(source_exe: &Path) {
+/// This fork has no updater window: removes `WinRust Updater.exe` (or moves it aside to `.old` if running) and its
+/// Start Menu shortcut, which an earlier install may have left.
+pub(crate) fn sync_updater_presence() {
     let upd_exe = i18n::install::updater_exe();
-    let lnk = start_lnk(UPDATER_LNK);
-    if PLUGINS.iter().any(|p| (p.installed)()) {
-        sync_dev_dl_helper();
-    }
-    if i18n::install::settings_installed() {
-        let _ = fs::remove_file(&lnk);
-        if upd_exe.is_file() && fs::remove_file(&upd_exe).is_err() {
-            let old = PathBuf::from(format!("{}.old", upd_exe.display()));
-            let _ = fs::remove_file(&old);
-            let _ = fs::rename(&upd_exe, &old);
-        }
-        notify_ui::refresh_toast_if_registered();
-        return;
-    }
-    if !PLUGINS.iter().any(|p| (p.installed)()) {
-        return;
-    }
-    let plan = swap::plan_updater_sync(source_exe, &upd_exe, &lnk);
-    match plan.binary {
-        swap::BinarySync::Keep => {}
-        swap::BinarySync::Copy => soft("WinRust Updater.exe", put(source_exe, &upd_exe)),
-        swap::BinarySync::Swap => soft("WinRust Updater.exe", swap::swap_all(source_exe, std::slice::from_ref(&upd_exe))),
-    }
-    if plan.write_shortcut {
-        let target = if upd_exe.is_file() { upd_exe } else { self_exe() };
-        soft(UPDATER_LNK, shortcut(&lnk, &target, "--updater"));
+    let _ = fs::remove_file(start_lnk(UPDATER_LNK));
+    if upd_exe.is_file() && fs::remove_file(&upd_exe).is_err() {
+        let old = PathBuf::from(format!("{}.old", upd_exe.display()));
+        let _ = fs::remove_file(&old);
+        let _ = fs::rename(&upd_exe, &old);
     }
     notify_ui::refresh_toast_if_registered();
-}
-
-/// Ensures the dedicated `asInvoker` `winrust-dev-dl.exe` helper sits in `%ProgramFiles%\WinRust`.
-pub(crate) fn sync_dev_dl_helper() {
-    let Some((_, bytes)) = PAYLOAD.iter().find(|(n, _)| *n == "winrust-dev-dl.exe") else { return };
-    let dst = i18n::install::dev_dl_exe();
-    if dst.is_file() && fs::read(&dst).ok().is_some_and(|b| b == *bytes) {
-        return;
-    }
-    let _ = fs::create_dir_all(home());
-    let tmp = home().join(format!(".winrust-dev-dl-{}.tmp", std::process::id()));
-    if fs::write(&tmp, bytes).is_ok() {
-        let res = if dst.is_file() { swap::swap_all(&tmp, std::slice::from_ref(&dst)) } else { put(&tmp, &dst) };
-        let _ = fs::remove_file(&tmp);
-        soft("winrust-dev-dl.exe", res);
-    }
 }
 
 pub(super) fn register_watch_task() -> Result<(), String> {
@@ -221,8 +180,7 @@ pub(super) fn enable() -> Result<(), String> {
     if let Some(v) = &newer {
         sync_arp_version(v); // the loop above wrote this older copy's version
     }
-    let installed_self = self_exe();
-    sync_updater_presence(swap::updater_source(newer.is_some(), &installed_self, &me));
+    sync_updater_presence();
     if need_plugin_refresh && dev_channel::plugins_refresh_pending_in(&home(), current()) {
         soft("plugins (retry without redownloading)", run_self_apply().map(|_| ()));
     }

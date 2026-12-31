@@ -15,15 +15,12 @@ pub struct Token {
 }
 
 impl Token {
+    #[cfg(test)]
     pub(crate) fn new(raw: Vec<u8>) -> Result<Self, DevError> {
         if raw.is_empty() || raw.iter().any(|&b| b == b'\r' || b == b'\n' || b == 0) {
             return Err(DevError::AuthRequired);
         }
         Ok(Self { bytes: raw })
-    }
-
-    pub(crate) fn as_bytes(&self) -> &[u8] {
-        &self.bytes
     }
 }
 
@@ -249,43 +246,8 @@ pub(super) fn detect_gcm_with_context(ctx: Result<AuthContext, DevError>, runner
     Ok(GcmStatus { git_version, gcm_version, credential_helper: helper })
 }
 
-fn extract_password_line(stdout: &[u8]) -> Option<Vec<u8>> {
-    for line in stdout.split(|&b| b == b'\n') {
-        let trimmed = line.strip_suffix(b"\r").unwrap_or(line);
-        if let Some(rest) = trimmed.strip_prefix(b"password=") {
-            if !rest.is_empty() {
-                return Some(rest.to_vec());
-            }
-        }
-    }
-    None
-}
-
 /// Retrieves a GitHub token strictly through `git credential-manager get` after verifying the real process context.
 pub fn request_token(mode: AuthMode, runner: &impl CmdRunner) -> Result<Token, DevError> {
     let _ = (mode, runner);
     Err(DevError::AuthRequired)
-}
-
-pub(super) fn request_token_with_context(mode: AuthMode, ctx: Result<AuthContext, DevError>, runner: &impl CmdRunner) -> Result<Token, DevError> {
-    let ctx = ctx?;
-    let _ = detect_gcm_with_context(Ok(ctx), runner)?;
-    let interactive = match mode {
-        AuthMode::ExistingOnly => "never",
-        AuthMode::AllowInteractive => "always",
-    };
-    let req = b"protocol=https\nhost=github.com\n\n";
-    // Invoke GCM directly so unrelated credential.helper or URL-scoped helpers can never execute.
-    let out = runner.run("git", &["credential-manager", "get"], Some(req), Some(interactive)).map_err(|_| DevError::GcmMissing)?;
-    if !out.success {
-        return Err(match mode {
-            AuthMode::ExistingOnly => DevError::AuthRequired,
-            AuthMode::AllowInteractive => DevError::AuthCancelled,
-        });
-    }
-    let raw = extract_password_line(&out.stdout).ok_or(match mode {
-        AuthMode::ExistingOnly => DevError::AuthRequired,
-        AuthMode::AllowInteractive => DevError::AuthCancelled,
-    })?;
-    Token::new(raw)
 }

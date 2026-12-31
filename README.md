@@ -1,3 +1,6 @@
+> **This is a fork.** Self-update, the developer update channel, the mod and app store downloads, screenshot upload,
+> synced lyrics and the Spotify widget are removed or switched off. Parts of this README still describe them.
+
 <p align="center"><img src="assets/logo.svg" alt="WinRust" width="120"></p>
 
 <h1 align="center">WinRust</h1>

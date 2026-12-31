@@ -87,7 +87,7 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             Row::Optional(cmd, ..) => Some(Act::Cmd(cmd.clone())),
             Row::Adapter(ad, _) => Some(Act::Adapter(ad.name.clone())),
             Row::Switch(_, _, op) => Some(Act::Do(*op)),
-            Row::Info(..) | Row::Progress(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) => None,
+            Row::Info(..) | Row::Header(_) | Row::State(..) | Row::Hint(..) => None,
         }
     })
 }
@@ -166,27 +166,6 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
         Op::IpCustom => unsafe { open_prompt(_hwnd, Prompt::Ipv4(net::ip::manual_prefill())) },
         Op::Night => { winrust_common::night_light::toggle(ext::set_night); }
         Op::NightSchedule => unsafe { open_prompt(_hwnd, Prompt::NightSchedule) },
-        Op::WinRustAutoUpdate => {
-            if let Some(on) = winrust_autoupdate_on() {
-                set_winrust_autoupdate(!on);
-            }
-        }
-        Op::WinRustNotifyOnly => {
-            if let Some(on) = winrust_notify_only_on() {
-                set_winrust_notify_only(!on);
-            }
-        }
-        Op::WinRustDevChannel => toggle_dev_channel(_hwnd),
-        Op::WinRustDevAuto => {
-            if let Some(on) = winrust_dev_auto_on() {
-                set_dev_autoupdate(!on);
-            }
-        }
-        Op::WinRustDevNotify => {
-            if let Some(on) = winrust_dev_notify_on() {
-                set_dev_notify_only(!on);
-            }
-        }
         Op::BarFlag(id) => topbar_opts::toggle_flag(id),
         Op::ExplorerFlag(id) => explorer_opts::toggle(id),
         Op::Terminal => {

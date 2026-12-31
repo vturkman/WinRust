@@ -113,19 +113,6 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                         ink.icon(13.0, "\u{E73E}", inner, color, DT_RIGHT);
                     }
                 }
-                Row::Progress(label, pct) => {
-                    let pct_s = format!("{pct}%");
-                    let pw = text_width(mem, body, &pct_s);
-                    let top_r = RECT { top: r.top + p(6), bottom: r.top + p(28), ..inner };
-                    ink.body(14.5, label, RECT { right: top_r.right - pw - p(12), ..top_r }, t.fg, DT_LEFT);
-                    ink.body(14.5, &pct_s, top_r, t.accent, DT_RIGHT);
-                    let bar = RECT { left: inner.left, top: r.bottom - p(14), right: inner.right, bottom: r.bottom - p(8) };
-                    let w = (bar.right - bar.left) * i32::from((*pct).min(100)) / 100;
-                    glass::with_canvas(mem, |g| {
-                        glass::fill_rounded_on(g, bar, t.fg, 0.14, rd(6));
-                        glass::fill_rounded_on(g, RECT { right: bar.left + w, ..bar }, t.accent, 1.0, rd(6));
-                    });
-                }
                 Row::Cycle(label, _, op) => {
                     let chev = !matches!(op, Op::Nop | Op::Hidden) && (listed(*op) || !matches!(op, Op::Topology));
                     let vr = RECT { right: inner.right - if chev { p(22) } else { 0 }, ..inner };

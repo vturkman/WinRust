@@ -4,25 +4,12 @@ use std::ffi::c_void;
 use std::io::Write;
 use std::ptr::{null, null_mut};
 
-const WINHTTP_ACCESS_TYPE_DEFAULT_PROXY: u32 = 0;
-const WINHTTP_FLAG_SECURE: u32 = 0x0080_0000;
-const WINHTTP_OPTION_DISABLE_FEATURE: u32 = 63;
-const WINHTTP_DISABLE_REDIRECTS: u32 = 0x0000_0002;
 const WINHTTP_QUERY_STATUS_CODE: u32 = 19;
 const WINHTTP_QUERY_FLAG_NUMBER: u32 = 0x2000_0000;
 const WINHTTP_QUERY_RAW_HEADERS_CRLF: u32 = 22;
-const WINHTTP_ADDREQ_FLAG_ADD: u32 = 0x2000_0000;
 
 #[link(name = "winhttp")]
 unsafe extern "system" {
-    fn WinHttpOpen(agent: *const u16, access: u32, proxy: *const u16, bypass: *const u16, flags: u32) -> *mut c_void;
-    fn WinHttpSetTimeouts(h: *mut c_void, resolve: i32, connect: i32, send: i32, receive: i32) -> i32;
-    fn WinHttpConnect(session: *mut c_void, server: *const u16, port: u16, reserved: u32) -> *mut c_void;
-    fn WinHttpOpenRequest(conn: *mut c_void, verb: *const u16, path: *const u16, version: *const u16, referrer: *const u16, accept: *const *const u16, flags: u32) -> *mut c_void;
-    fn WinHttpSetOption(h: *mut c_void, opt: u32, buf: *const c_void, len: u32) -> i32;
-    fn WinHttpAddRequestHeaders(req: *mut c_void, headers: *const u16, len: u32, modifiers: u32) -> i32;
-    fn WinHttpSendRequest(req: *mut c_void, headers: *const u16, hlen: u32, optional: *const c_void, olen: u32, total: u32, ctx: usize) -> i32;
-    fn WinHttpReceiveResponse(req: *mut c_void, reserved: *mut c_void) -> i32;
     fn WinHttpQueryHeaders(req: *mut c_void, level: u32, name: *const u16, buf: *mut c_void, len: *mut u32, index: *mut u32) -> i32;
     fn WinHttpQueryDataAvailable(req: *mut c_void, avail: *mut u32) -> i32;
     fn WinHttpReadData(req: *mut c_void, buf: *mut c_void, to_read: u32, read: *mut u32) -> i32;
@@ -38,25 +25,11 @@ impl Drop for Handle {
     }
 }
 
-struct ZeroWide(Vec<u16>);
-impl Drop for ZeroWide {
-    fn drop(&mut self) {
-        for u in &mut self.0 {
-            unsafe { std::ptr::write_volatile(u, 0) };
-        }
-        std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParsedUrl {
     pub host: String,
     pub port: u16,
     pub path_and_query: String,
-}
-
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain([0]).collect()
 }
 
 /// Strictly parses an `https://` URL without userinfo or control characters.

@@ -122,18 +122,6 @@ pub fn friendly_update_error(raw: &str) -> String {
     raw.trim().to_string()
 }
 
-fn parse_manifest_http_response(ok: bool, stdout: &str, stderr: &str) -> Result<String, String> {
-    let (body, code) = stdout.rsplit_once("\n__HTTP__").map_or((stdout, 0), |(b, c)| (b, c.trim().parse::<u16>().unwrap_or(0)));
-    if code == 429 || code == 403 { return Err(friendly_update_error(&format!("GitHub HTTP {code} rate limit"))); }
-    if code == 404 { return Err(friendly_update_error("HTTP 404")); }
-    if code >= 500 { return Err(friendly_update_error(&format!("HTTP {code}"))); }
-    if !ok || (code != 0 && code >= 400) {
-        let msg = if !stderr.trim().is_empty() { stderr.trim().to_string() } else { format!("HTTP {code} {body}") };
-        return Err(friendly_update_error(&msg));
-    }
-    parse_manifest_version(body).ok_or_else(|| friendly_update_error(if !body.trim().is_empty() { body } else { "invalid manifest response" }))
-}
-
 /// Fetches the latest Stable release version from `manifest.txt` over stdout (no temp files or state writes).
 pub fn latest_stable_version() -> Result<String, String> {
     Err("Updates are disabled in this fork".into())

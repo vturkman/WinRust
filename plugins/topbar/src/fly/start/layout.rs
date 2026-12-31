@@ -115,7 +115,7 @@ pub(in crate::fly) fn start_search_rect(w: i32, h: i32) -> Option<RECT> {
 pub(in crate::fly) fn start_top() -> i32 { if show_start_search() { 66 } else { 14 } }
 
 pub(in crate::fly) fn store_on() -> bool {
-    crate::store_shown()
+    false // this fork has no mod store
 }
 /// Height of Start's favourites row in the macOS style (0 when it is off, a search is typed, or nothing qualifies).
 pub(in crate::fly) fn fav_h() -> i32 { if fav_on() { fav_full() } else { 0 } }

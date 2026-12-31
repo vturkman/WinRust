@@ -41,18 +41,14 @@ fn answers_direct<F: FnOnce() -> Vec<(u32, String)>>(q: &str, mods: &[Mod], proc
     let q = q.trim();
     let ql = q.to_lowercase();
     let mut v = vec![];
-    // the mod store: "mods", "мод", "store", "магазин"
+    // local mods: "mods", "мод"
     // the whole query: "report 2024" looks for a file
-    if ["mod", "mods", "мод", "моды", "модов", "моди", "модів", "store", "магазин"].contains(&ql.as_str()) {
+    if ["mod", "mods", "мод", "моды", "модов", "моди", "модів"].contains(&ql.as_str()) {
         store_rows(&mut v);
         return v;
     }
     if ["issue", "report", "баг", "ошибка", "проблема", "issue"].contains(&ql.as_str()) {
         v.push(row(tr!("rust_search.report_an_issue_2"), tr!("rust_search.opens_github_with_a_filled"), "\u{E90F}", "issue"));
-        return v;
-    }
-    if ["app", "apps", "приложение", "приложения", "магазин приложений"].contains(&ql.as_str()) {
-        v.push(row(tr!("rust_search.app_store"), tr!("rust_search.approved_winrust_projects"), "\u{E719}", "apps"));
         return v;
     }
     if let Some(x) = calc(q) {
@@ -126,9 +122,8 @@ pub fn store_act(act: &str) -> Option<(bool, bool, &str)> {
     Some((add, v == "v", file))
 }
 
-/// "mods" in the search card: the store opens in its own window; the folder and the how-to are one Enter away too.
+/// "mods" in the search card: the local folder and the how-to.
 fn store_rows(v: &mut Vec<String>) {
-    v.push(row(tr!("rust_search.open_the_mod_store"), tr!("rust_search.features_from_the_community_checked"), "\u{E719}", "store"));
     v.push(row(tr!("rust_search.mods_folder"), r"%APPDATA%\WinRust\mods", "\u{E838}", "mods"));
     v.push(row(tr!("rust_search.make_your_own_mod"), tr!("rust_search.the_format_and_how_to"), "\u{E70F}", &format!("run:{}", mods::HOWTO)));
 }
@@ -357,24 +352,23 @@ mod tests {
     }
 
     #[test]
-    fn store() {
+    fn mod_rows_offer_no_store() {
         let acts = |q: &str| answers(q, &[], Vec::new).iter().filter_map(|r| split(r).map(|x| x.3.to_string())).collect::<Vec<_>>();
-        assert_eq!(acts("mods")[0], "store");
-        assert_eq!(acts("магазин")[0], "store");
-        assert!(!acts("modem").contains(&"store".to_string()), "only the whole word opens the store");
-        assert!(!acts("store hours").contains(&"store".to_string()), "a longer query looks for a file");
+        assert_eq!(acts("mods")[0], "mods");
+        assert!(!acts("mods").contains(&"store".to_string()));
+        assert!(!acts("apps").contains(&"apps".to_string()));
         assert_ne!(acts("report 2024"), acts("report"));
         assert_eq!(store_act("moddel:v:a.rhai"), Some((false, true, "a.rhai")));
         assert_eq!(store_act("run:x"), None);
     }
 
     #[test]
-    fn wrong_layout_matches_store_kill_and_tools() {
+    fn wrong_layout_matches_mods_kill_and_tools() {
         let acts = |q: &str| answers_for_language(q, &[], || vec![(42, "firefox.exe".into())], winrust_common::Lang::En)
             .into_iter()
             .filter_map(|r| split(&r).map(|x| x.3.to_string()))
             .collect::<Vec<_>>();
-        assert_eq!(acts("ьщвы").first().map(String::as_str), Some("store"));
+        assert_eq!(acts("ьщвы").first().map(String::as_str), Some("mods"));
         assert_eq!(acts("лшдд ашкуа"), vec!["kill:42".to_string()]);
         assert!(acts("сфдс").contains(&"run:calc".to_string()));
     }

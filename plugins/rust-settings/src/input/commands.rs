@@ -228,17 +228,6 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                             say(tr!("rust_settings.the_bluetooth_file_transfer_wizard_fsqui").into());
                         }
                     }
-                    Cmd::WinRustUpdate => check_winrust_for_channel(),
-                    Cmd::WinRustApply(ver) => run_winrust_apply(ver.clone()),
-                    Cmd::WinRustRestart(id) => run_winrust_restart(Some(id)),
-                    Cmd::WinRustRestartAll => run_winrust_restart(None),
-                    Cmd::WinRustDevRetry => retry_dev_plugin_refresh(),
-                    Cmd::WinRustDevDownload => download_dev_build(hwnd),
-                    Cmd::WinRustDevOpenUrl(url) => open_dev_url(&url),
-                    Cmd::WinRustDevOpenFolder(dir) => open_dev_folder(&dir),
-                    Cmd::WinRustDevInstallSigned(sha, rid) => install_signed_dev(sha, rid),
-                    Cmd::WinRustDevInstallUnsigned => install_unsigned_dev(hwnd),
-                    Cmd::WinRustDevReturnStable => toggle_dev_channel(hwnd),
                     Cmd::Check => {
                         wu::check(ping);
                         ping();

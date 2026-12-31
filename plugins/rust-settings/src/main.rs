@@ -139,9 +139,6 @@ fn main() {
         };
         std::process::exit(if r.is_ok() { 0 } else { 1 });
     }
-    if args.get(1).map(String::as_str) == Some("--retry-plugin-refresh") {
-        std::process::exit(rows::run_retry_plugin_refresh_cli()); // elevated offline helper for legacy-safe retry
-    }
     if args.get(1).map(String::as_str) == Some("--fetch") {
         return winrust_common::terminal::fetch(); // the greeting of the WinRust profile of Windows Terminal
     }
@@ -217,19 +214,10 @@ fn main() {
         UpdateWindow(hwnd);
         // Win+I is handled by the bar's keyboard hook, so showing alone may not grant focus (#3417).
         winrust_common::fg::force(hwnd);
-        if let Some(ver) = apply_ver {
-            if winrust_common::install::filter_stable_release(
-                Some(ver.clone()), winrust_common::install::installed_version().as_deref(),
-                winrust_common::install::dev_wait_baseline().as_deref(), winrust_common::install::update_channel(),
-            ).is_some() {
-                run_winrust_apply(ver);
-            }
-        }
         if !mini::active() { overview::refresh(); bt::refresh(ping); }
         if let Some(page) = start {
             goto(hwnd, page); // reads the page fresh and starts what it needs (a Wi-Fi scan, the Bluetooth lists)
             if find_bt { find_bluetooth(); }
-            if dev_action.is_some() { rows::handle_dev_notice(); }
             if let Some(q) = app_query.as_deref() {
                 apply_app_query(hwnd, q);
             }

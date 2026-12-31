@@ -57,7 +57,6 @@ fn same_look(a: &Row, b: &Row) -> bool {
     match (a, b) {
         (Row::Header(x), Row::Header(y)) => x == y,
         (Row::Info(l, v), Row::Info(m, w)) => (l, v) == (m, w),
-        (Row::Progress(l, v), Row::Progress(m, w)) => (l, v) == (m, w),
         (Row::State(l, v, s), Row::State(m, w, t)) => (l, v, kind(s)) == (m, w, kind(t)),
         (Row::Toggle { label: l, key: k, name: n, .. }, Row::Toggle { label: m, key: j, name: o, .. }) => (l, k, n) == (m, j, o),
         (Row::Cycle(l, _, x), Row::Cycle(m, _, y)) | (Row::Switch(l, _, x), Row::Switch(m, _, y)) => l == m && kind(x) == kind(y),
@@ -105,7 +104,6 @@ mod tests {
         assert!(same_look(&Row::Cycle("a".into(), text, Op::Res), &Row::Cycle("a".into(), text, Op::Res)));
         assert!(!same_look(&Row::Cycle("a".into(), text, Op::Res), &Row::Cycle("a".into(), text, Op::Nop)));
         assert!(!same_look(&Row::Cycle("a".into(), text, Op::Mute), &Row::Switch("a".into(), off, Op::Mute)));
-        assert!(!same_look(&Row::Progress("a".into(), 1), &Row::Progress("a".into(), 2)));
     }
 
     #[test]

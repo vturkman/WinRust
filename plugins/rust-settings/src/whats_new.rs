@@ -12,7 +12,6 @@ pub(crate) enum Target {
     AdaptiveBrightness,
     MoreSound,
     DnsServer,
-    DevChannel,
 }
 
 /// One entry in the versioned "New in this update" catalog.
@@ -29,7 +28,6 @@ pub(crate) const CATALOG: &[Entry] = &[
     Entry { since: "0.9.0", page: 0, target: Target::AdaptiveBrightness },
     Entry { since: "0.9.0", page: 1, target: Target::MoreSound },
     Entry { since: "0.9.0", page: NET_PAGE, target: Target::DnsServer },
-    Entry { since: "0.9.0", page: WINRUST_UPDATE_PAGE, target: Target::DevChannel },
 ];
 
 const SEEN_FILE_NAME: &str = "settings-seen-version.txt";
@@ -178,7 +176,6 @@ pub(crate) fn matches_row(entry: Entry, row: &Row) -> bool {
         Target::AdaptiveBrightness => matches!(row, Row::Switch(_, _, Op::AdaptiveBrightness)),
         Target::MoreSound => matches!(row, Row::Item(_, _, Cmd::ControlApplet("mmsys.cpl"))),
         Target::DnsServer => matches!(row, Row::Cycle(_, _, Op::DnsPreset)),
-        Target::DevChannel => matches!(row, Row::Switch(_, _, Op::WinRustDevChannel)),
     }
 }
 
@@ -208,7 +205,6 @@ pub(crate) fn entry_title(target: Target) -> &'static str {
         Target::AdaptiveBrightness => tr!("rust_settings.adaptive_brightness_2"),
         Target::MoreSound => tr!("rust_settings.more_sound_settings_2"),
         Target::DnsServer => tr!("rust_settings.dns_server"),
-        Target::DevChannel => tr!("rust_settings.developer_channel"),
     }
 }
 
@@ -277,8 +273,6 @@ mod tests {
         assert!(matches_row(CATALOG[1], &sound));
         let dns = Row::Cycle("DNS".into(), String::new, Op::DnsPreset);
         assert!(matches_row(CATALOG[2], &dns));
-        let dev = Row::Switch("Dev".into(), || Some(false), Op::WinRustDevChannel);
-        assert!(matches_row(CATALOG[3], &dev));
     }
 
     #[test]

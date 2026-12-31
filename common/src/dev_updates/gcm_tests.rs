@@ -1,4 +1,4 @@
-use super::gcm::{detect_gcm_with_context, is_gcm_helper, request_token_with_context};
+use super::gcm::{detect_gcm_with_context, is_gcm_helper};
 use super::winhttp::{DownloadStep, classify_download_response};
 use super::*;
 use sha2::{Digest, Sha256};
@@ -71,39 +71,6 @@ fn helper_restriction_blocks_unrelated_helpers_and_allows_reset_to_gcm() {
     let mut reset_to_gcm = MockRunner::with_working_gcm();
     reset_to_gcm.replies.insert("git config --get-all credential.helper".into(), Ok(CmdOutput { success: true, code: Some(0), stdout: b"store\n\nmanager\n".to_vec(), stderr: String::new() }));
     assert!(detect_gcm_with_context(user_ok, &reset_to_gcm).is_ok());
-}
-
-#[test]
-fn gcm_uses_direct_subcommand_redacts_debug_and_maps_cancel() {
-    let user_ok = Ok(AuthContext { is_elevated: false, is_system: false });
-    for blocked in [Err(DevError::AuthContextUnknown("fail".into())), Err(DevError::ElevatedContextBlocked), Err(DevError::SystemContextBlocked)] {
-        let runner = MockRunner::with_working_gcm();
-        assert_eq!(detect_gcm_with_context(blocked.clone(), &runner).err(), blocked.clone().err());
-        assert_eq!(request_token_with_context(AuthMode::AllowInteractive, blocked.clone(), &runner).err(), blocked.err());
-        assert!(runner.seen_calls.lock().unwrap().is_empty());
-    }
-
-    let missing_git = MockRunner { replies: HashMap::new(), seen_calls: Mutex::new(Vec::new()) };
-    assert_eq!(detect_gcm_with_context(user_ok.clone(), &missing_git), Err(DevError::GitMissing));
-
-    let mut fail_auth = MockRunner::with_working_gcm();
-    fail_auth.replies.insert("git credential-manager get".into(), Ok(CmdOutput { success: false, code: Some(1), stdout: Vec::new(), stderr: "cancelled".into() }));
-    assert_eq!(request_token_with_context(AuthMode::ExistingOnly, user_ok.clone(), &fail_auth).err(), Some(DevError::AuthRequired));
-    assert_eq!(request_token_with_context(AuthMode::AllowInteractive, user_ok.clone(), &fail_auth).err(), Some(DevError::AuthCancelled));
-    let calls = fail_auth.seen_calls.lock().unwrap();
-    assert!(calls.contains(&("git credential-manager get".into(), Some("never".into()))));
-    assert!(calls.contains(&("git credential-manager get".into(), Some("always".into()))));
-    assert!(!calls.iter().any(|(c, _)| c == "git credential fill"));
-    drop(calls);
-
-    let out = CmdOutput { success: true, code: Some(0), stdout: b"password=gho_top_secret\n".to_vec(), stderr: "stderr_secret".into() };
-    let out_dbg = format!("{out:?}");
-    assert!(!out_dbg.contains("top_secret") && !out_dbg.contains("stderr_secret") && out_dbg.contains("[redacted]"));
-
-    let mut ok_auth = MockRunner::with_working_gcm();
-    ok_auth.replies.insert("git credential-manager get".into(), Ok(out));
-    let tok = request_token_with_context(AuthMode::ExistingOnly, user_ok, &ok_auth).unwrap();
-    assert_eq!(format!("{tok:?}"), "Token([redacted])");
 }
 
 #[test]

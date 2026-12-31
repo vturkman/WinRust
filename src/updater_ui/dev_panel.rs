@@ -152,7 +152,6 @@ pub(super) fn handle_dev_primary(hwnd: HWND, st: Arc<Mutex<State>>) {
 }
 
 fn spawn_dev_download(hwnd: HWND, st: Arc<Mutex<State>>, b: DevBuild) {
-    update::sync_dev_dl_helper();
     let helper = dev_dl_exe();
     if !helper.is_file() {
         let mut s = st.lock().unwrap();
